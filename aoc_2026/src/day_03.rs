@@ -4,7 +4,7 @@ use helper::{Error, HashMap, HashSet, Lines, LinesOpt, print, println};
 #[derive(Default)]
 pub struct Day03 {
     grid: Vec<Vec<bool>>,
-    grid_lens: HashMap<(usize, usize), HashMap<usize, Vec<(usize, usize)>>>,
+    // grid_lens: HashMap<(usize, usize), HashMap<usize, Vec<(usize, usize)>>>,
 }
 
 impl Day03 {
@@ -12,7 +12,7 @@ impl Day03 {
         Self::default()
     }
 
-    fn get_squares_at_1(&self, x: usize, y: usize) -> usize {
+    fn get_squares_at(&self, x: usize, y: usize) -> usize {
         if !self.grid[y][x] {
             return 0;
         }
@@ -31,83 +31,69 @@ impl Day03 {
         total
     }
 
+    fn get_rotated_squares_at(&self, x0: usize, y0: usize) -> usize {
+        if !self.grid[y0][x0] {
+            return 0;
+        }
+        let size = self.grid.len();
+
+        let mut total = 0;
+
+        for y1 in y0..size {
+            for x1 in x0 + 1..size {
+                if x0 == x1 && y0 == y1 {
+                    continue;
+                }
+                if !self.grid[y1][x1] {
+                    continue;
+                }
+
+                let x2 = x0 as isize - (y1 - y0) as isize;
+                let y2 = y0 + (x1 - x0);
+                if x2 < 0 || y2 >= size {
+                    continue;
+                }
+                let x2 = x2 as usize;
+                if !self.grid[y2][x2] {
+                    continue;
+                }
+
+                let x3 = x2 + (x1 - x0);
+                let y3 = y2 + (y1 - y0);
+                if x3 > size || y3 >= size {
+                    continue;
+                }
+                if !self.grid[y3][x3] {
+                    continue;
+                }
+
+                total += 1;
+            }
+        }
+
+        total
+    }
+
     fn part1(&mut self) -> Result<helper::RunOutput, Error> {
         let size = self.grid.len();
         let mut total = 0;
         for y in 0..size - 1 {
             for x in 0..size - 1 {
-                total += self.get_squares_at_1(x, y);
+                total += self.get_squares_at(x, y);
             }
         }
         Ok(total.into())
     }
 
-    fn find_grid_lens_size(&self, pos: &(usize, usize), size: usize) -> Vec<(usize, usize)> {
-        match self.grid_lens.get(pos) {
-            Some(lens) => match lens.get(&size) {
-                Some(cells) => cells.clone(),
-                _ => Vec::new(),
-            },
-            _ => Vec::new(),
-        }
-    }
-
     fn part2(&mut self) -> Result<helper::RunOutput, Error> {
-        fn dist(p1: (usize, usize), p2: (usize, usize)) -> usize {
-            let x_dist = (p1.0 as isize) - (p2.0 as isize);
-            let y_dist = (p1.1 as isize) - (p2.1 as isize);
-            ((x_dist * x_dist) + (y_dist * y_dist)) as usize
-        }
         let size = self.grid.len();
-        for y in 0..size {
-            for x in 0..size {
-                if !self.grid[y][x] {
-                    continue;
-                }
-                for y1 in y..size {
-                    for x1 in 0..size {
-                        if y1 == y && x1 <= x {
-                            continue;
-                        }
-                        if !self.grid[y1][x1] {
-                            continue;
-                        }
-                        let dist = dist((x, y), (x1, y1));
-                        self.grid_lens
-                            .entry((x, y))
-                            .or_default()
-                            .entry(dist as usize)
-                            .or_default()
-                            .push((x1, y1));
-                    }
-                }
-            }
-        }
-
         let mut total = 0;
-        for y in 0..size {
-            for x in 0..size {
-                if let Some(lens) = self.grid_lens.get(&(x, y)) {
-                    for (cur_size, cells) in lens.iter() {
-                        for (i, c1) in cells.iter().enumerate() {
-                            'scan: for c2 in cells.iter().skip(i + 1) {
-                                let p1_cells = self.find_grid_lens_size(c1, *cur_size);
-                                let p2_cells = self.find_grid_lens_size(c2, *cur_size);
-                                let c1_c2_dist = dist(*c1, *c2);
-
-                                for c in p1_cells.iter() {
-                                    if p2_cells.contains(c) && dist((x, y), *c) == c1_c2_dist {
-                                        total += 1;
-                                        continue 'scan;
-                                    }
-                                }
-                            }
-                        }
-                        if cells.len() == 2 {}
-                    }
-                }
+        for y in 0..size - 1 {
+            for x in 0..size - 1 {
+                total += self.get_rotated_squares_at(x, y);
             }
         }
+
         Ok(total.into())
     }
 }
