@@ -8,11 +8,58 @@ pub struct Day08 {
     len: usize,
 }
 
+#[derive(Default)]
+struct Triangle {
+    levels: Vec<usize>,
+}
+
+impl Triangle {
+    fn calc_levels(&mut self, top: usize) {
+        if self.levels.is_empty() {
+            self.levels.push(0);
+        }
+
+        loop {
+            let at = *self.levels.last().unwrap();
+            if at > top {
+                break;
+            }
+
+            self.levels.push(at + self.levels.len());
+        }
+    }
+
+    fn seed_index(&mut self, i: usize, seed_len: usize) -> usize {
+        if i < seed_len {
+            return i;
+        }
+        let mut i = i - seed_len;
+        self.calc_levels(i);
+
+        loop {
+            let level = match self.levels.binary_search(&i) {
+                Ok(idx) => idx,
+                Err(idx) => idx - 1,
+            };
+
+            let level_start = self.levels[level];
+            let level_offset = i - level_start;
+            let seed_index = level + level - level_offset;
+
+            if seed_index < seed_len {
+                return seed_index;
+            }
+            i = seed_index - seed_len;
+        }
+    }
+}
+
 impl Day08 {
     pub fn new() -> Self {
         Self::default()
     }
 
+    /*
     fn get_password(&self, start: usize, len: usize) -> String {
         fn resolve(mut p: usize, seed_len: usize) -> usize {
             while p >= seed_len {
@@ -35,15 +82,27 @@ impl Day08 {
             .map(|i| self.seed[resolve(i, self.seed.len())])
             .collect()
     }
+    */
 
     fn part1(&mut self) -> Result<helper::RunOutput, Error> {
-        Ok(self.get_password(self.start, self.len).into())
+        let mut password = String::new();
+        let mut triangle = Triangle::default();
+        for i in self.start..self.start + self.len {
+            let idx = triangle.seed_index(i, self.seed.len());
+            password.push(self.seed[idx]);
+        }
+        Ok(password.into())
     }
 
     fn part2(&mut self) -> Result<helper::RunOutput, Error> {
-        Ok(self
-            .get_password(self.start + 100000000000000, self.len)
-            .into())
+        let mut password = String::new();
+        let mut triangle = Triangle::default();
+        self.start += 100000000000000;
+        for i in self.start..self.start + self.len {
+            let idx = triangle.seed_index(i, self.seed.len());
+            password.push(self.seed[idx]);
+        }
+        Ok(password.into())
     }
 }
 
