@@ -9,23 +9,21 @@ pub struct Day08 {
 }
 
 #[derive(Default)]
-struct Triangle {
-    levels: Vec<usize>,
-}
+struct Triangle {}
 
 impl Triangle {
-    fn calc_levels(&mut self, top: usize) {
-        if self.levels.is_empty() {
-            self.levels.push(0);
-        }
+    fn get_level(n: usize) -> (usize, usize) {
+        // Find the triangular root using the formula at https://en.wikipedia.org/wiki/Triangular_number
+        let n = n as f64;
+        let level = (((8. * n) + 1.).sqrt() - 1.) / 2.;
+        let level = level as usize;
 
-        loop {
-            let at = *self.levels.last().unwrap();
-            if at > top {
-                break;
-            }
-
-            self.levels.push(at + self.levels.len());
+        // Find the triangular number of level - 1
+        if level == 0 {
+            (level, 0)
+        } else {
+            let at = ((level + 1) * level) / 2;
+            (level, at)
         }
     }
 
@@ -34,16 +32,9 @@ impl Triangle {
             return i;
         }
         let mut i = i - seed_len;
-        self.calc_levels(i);
-        let mut last_level = self.levels.len() - 1;
 
         loop {
-            let level = match self.levels[0..=last_level].binary_search(&i) {
-                Ok(idx) => idx,
-                Err(idx) => idx - 1,
-            };
-
-            let level_start = self.levels[level];
+            let (level, level_start) = Self::get_level(i);
             let level_offset = i - level_start;
             let seed_index = level + level - level_offset;
 
@@ -51,7 +42,6 @@ impl Triangle {
                 return seed_index;
             }
             i = seed_index - seed_len;
-            last_level = level;
         }
     }
 }
