@@ -35,9 +35,10 @@ impl Triangle {
         }
         let mut i = i - seed_len;
         self.calc_levels(i);
+        let mut last_level = self.levels.len() - 1;
 
         loop {
-            let level = match self.levels.binary_search(&i) {
+            let level = match self.levels[0..=last_level].binary_search(&i) {
                 Ok(idx) => idx,
                 Err(idx) => idx - 1,
             };
@@ -50,6 +51,7 @@ impl Triangle {
                 return seed_index;
             }
             i = seed_index - seed_len;
+            last_level = level;
         }
     }
 }
